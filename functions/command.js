@@ -4,6 +4,10 @@ import { formatErr } from "./response.js";
 import { setUserOptOut, getUserOptOutStatus } from "./db.js";
 import log from "./logger.js";
 
+export function isQueryCommand(text) {
+  return text.trim().split(" ").some((part) => getId(part) !== null);
+}
+
 function showHelp() {
   return {
     text: "slackscan help",

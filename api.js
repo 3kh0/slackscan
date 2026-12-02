@@ -7,6 +7,7 @@ import {
   getChRespectingPrivacy,
   getChannelsByIds,
   getStats,
+  getAnsweredQueriesCount,
 } from "./functions/db.js";
 import log from "./functions/logger.js";
 
@@ -77,6 +78,17 @@ const server = http.createServer(async (req, res) => {
     if (retryAfter) {
       res.setHeader("Retry-After", retryAfter);
       return json(res, 429, { error: "rate limit exceeded", retryAfter });
+    }
+
+    if (path === "/queries") {
+      const count = await getAnsweredQueriesCount();
+      res.setHeader("Cache-Control", "public, max-age=300");
+      return json(res, 200, {
+        schemaVersion: 1,
+        label: "queries / 7 days",
+        message: String(count),
+        color: "blue",
+      });
     }
 
     if (path === "/channels") {

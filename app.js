@@ -3,10 +3,13 @@ import "dotenv/config";
 
 import { getId } from "./functions/utils.js";
 import { getUsr } from "./functions/user.js";
-import { handle, showHelp } from "./functions/command.js";
+import { handle, showHelp, isQueryCommand } from "./functions/command.js";
 import { formatErr } from "./functions/response.js";
-import { testDb, setUserOptOut } from "./functions/db.js";
+import { testDb, setUserOptOut, recordAnsweredQueries } from "./functions/db.js";
+import { createQueryCounter } from "./functions/query-count.js";
 import log from "./functions/logger.js";
+
+const queryCounter = createQueryCounter(recordAnsweredQueries, log);
 
 const app = new App({
   token: process.env.OAUTH_TOKEN,
@@ -95,6 +98,7 @@ app.message(async ({ message, client, say }) => {
     const response = await getUsr(targetUserId, client, showChannelsOnly, messageTs);
     log.debug(`[${reqId}] sending scan response for target=${targetUserId}`);
     await say(response);
+    queryCounter.record();
   } catch (error) {
     log.error(`[${reqId}] dm err: ${error.message} (user: ${message.user}, subtype: ${message.subtype || "none"})`);
   } finally {
@@ -177,6 +181,7 @@ app.message(async ({ message, client }) => {
         ...response,
       });
     }
+    queryCounter.record();
   } catch (error) {
     log.error(`[${reqId}] Error replying with Slack ID: ${error.message}`);
   } finally {
@@ -193,6 +198,7 @@ app.command("/scan", async ({ command, ack, respond, client }) => {
     const response = await handle(command, client, startTs);
     log.debug(`[${reqId}] sending /scan response`);
     await respond(response);
+    if (isQueryCommand(command.text)) queryCounter.record();
   } catch (error) {
     log.error(`[${reqId}] /scan error: ${error.message}`);
     await respond(formatErr(":red-x: Ruh ro, something broke, give it another go?"));
@@ -209,6 +215,14 @@ process.on("uncaughtException", (error) => {
   log.error(`uncaught exception: ${error.stack || error.message}`);
   process.exit(1);
 });
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, async () => {
+    await app.stop();
+    await queryCounter.stop();
+    process.exit(0);
+  });
+}
 
 (async () => {
   log.info(`starting slackscan | node=${process.version} | platform=${process.platform} | arch=${process.arch} | env=${process.env.NODE_ENV || "development"} | pid=${process.pid}`);

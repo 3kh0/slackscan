@@ -23,6 +23,24 @@ export function getTime() {
   return Math.floor(Date.now() / 1000);
 }
 
+export async function recordAnsweredQueries(timestamps) {
+  await db.tx(async (t) => {
+    await t.none(
+      "INSERT INTO answered_queries (answered_at) SELECT unnest($1::timestamptz[])",
+      [timestamps]
+    );
+    await t.none("DELETE FROM answered_queries WHERE answered_at < NOW() - INTERVAL '168 hours'");
+  });
+}
+
+export async function getAnsweredQueriesCount() {
+  const row = await db.one(
+    `SELECT COUNT(*) AS count FROM answered_queries
+     WHERE answered_at >= NOW() - INTERVAL '168 hours' AND answered_at <= NOW()`
+  );
+  return Number(row.count);
+}
+
 export async function getCh(uid) {
   try {
     const u = await db.oneOrNone(

@@ -3,6 +3,8 @@
   <h1>SlackScan</h1>
 </div>
 
+![Queries answered in the past 7 days](https://img.shields.io/endpoint?url=https%3A%2F%2Fslackscan.3kh0.net%2Fqueries)
+
 Inspired by the popular bot on Telegram, [TgScan](https://tgdev.io/tgscan/), SlackScan can index channels and their members to provide information about what channels a user is in.
 
 As a Hack Club exclusive, you can also look up a user's status in [Hack Club Account](https://auth.hackclub.com/) if their Slack ID is linked to their HCA account.
@@ -43,6 +45,7 @@ There's also a public API so other apps can dig out channel data. No auth, but i
 | `GET /channels` | all indexed channels |
 | `GET /users/:uid/channels` | channels a user is in (empty if they opted out) |
 | `GET /stats` | counts: channels, private channels, users, opted-out, last scan time |
+| `GET /queries` | answered queries in the rolling past 7 days |
 
 ## Legal mumbo jumbo
 

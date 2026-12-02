@@ -21,3 +21,10 @@ CREATE TABLE IF NOT EXISTS channels (
 CREATE INDEX IF NOT EXISTS idx_channels_last_scanned ON channels (last_scanned);
 CREATE INDEX IF NOT EXISTS idx_channels_name ON channels (channel_name);
 CREATE INDEX IF NOT EXISTS idx_channels_last_members_update ON channels (last_members_update);
+
+-- Only timestamps are stored; no query text or user identifiers.
+CREATE TABLE IF NOT EXISTS answered_queries (
+  answered_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_answered_queries_at ON answered_queries (answered_at);
